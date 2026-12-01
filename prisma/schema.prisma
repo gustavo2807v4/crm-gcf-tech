@@ -1,0 +1,232 @@
+// Modelo de dados do Painel GCF Tech.
+//
+// Convenções:
+// - Valores em dinheiro são guardados em CENTAVOS (Int). R$ 1.500,00 => 150000.
+//   Float tem erro de arredondamento (0.1 + 0.2 = 0.30000000000000004).
+// - Datas "de calendário" (início, entrega, cliente desde) são gravadas como
+//   meia-noite UTC do dia. Sempre formate/compare em UTC (ver src/lib/datas.ts).
+// - Nomes em camelCase no código; @@map dá o nome da tabela no banco.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum StatusCliente {
+  prospect
+  ativo
+  pausado
+  encerrado
+}
+
+enum TipoServico {
+  pontual
+  mensal
+}
+
+enum StatusProjeto {
+  em_andamento
+  entregue
+  pausado
+}
+
+enum StatusMensalidade {
+  ativa
+  cancelada
+}
+
+/// Tipos de registro na linha do tempo do cliente.
+enum TipoAtividade {
+  nota
+  ligacao
+  whatsapp
+  email
+  reuniao
+  sistema // anotado automaticamente (mudou de etapa, venda registrada...)
+}
+
+/// Etapas do funil de vendas, na ordem em que o negócio avança.
+enum EtapaFunil {
+  lead // chegou o contato (Instagram, indicação...)
+  contato // já conversaram, entendeu a necessidade
+  proposta // proposta enviada
+  negociacao // ajustando preço/escopo
+  ganho // fechou: vira venda (projetos + mensalidades)
+  perdido // não fechou (guarde o motivo para aprender)
+}
+
+model Cliente {
+  id           String        @id @default(cuid())
+  nome         String
+  empresa      String?
+  segmento     String?
+  whatsapp     String?
+  email        String?
+  status       StatusCliente @default(prospect)
+  clienteDesde DateTime?
+  observacoes  String?
+  criadoEm     DateTime      @default(now())
+  atualizadoEm DateTime      @updatedAt
+
+  projetos      Projeto[]
+  mensalidades  Mensalidade[]
+  oportunidades Oportunidade[]
+  atividades    Atividade[]
+  tarefas       Tarefa[]
+
+  @@index([status])
+  @@map("clientes")
+}
+
+model Servico {
+  id           String      @id @default(cuid())
+  nome         String
+  descricao    String?
+  tipo         TipoServico
+  precoPadrao  Int // centavos
+  criadoEm     DateTime    @default(now())
+  atualizadoEm DateTime    @updatedAt
+
+  projetos     Projeto[]
+  mensalidades Mensalidade[]
+
+  @@map("servicos")
+}
+
+model Projeto {
+  id            String        @id @default(cuid())
+  titulo        String
+  status        StatusProjeto @default(em_andamento)
+  dataInicio    DateTime?
+  dataEntrega   DateTime?
+  valor         Int // centavos
+  linkDoProjeto String?
+  observacoes   String?
+  criadoEm      DateTime      @default(now())
+  atualizadoEm  DateTime      @updatedAt
+
+  // onDelete: Restrict => o banco recusa excluir um cliente/serviço que
+  // ainda tem projetos. Evita apagar histórico sem querer.
+  clienteId String
+  cliente   Cliente @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  servicoId String
+  servico   Servico @relation(fields: [servicoId], references: [id], onDelete: Restrict)
+
+  @@index([status])
+  @@index([clienteId])
+  @@map("projetos")
+}
+
+model Mensalidade {
+  id            String            @id @default(cuid())
+  descricao     String
+  valorMensal   Int // centavos
+  diaVencimento Int // 1..31 (meses curtos vencem no último dia)
+  status        StatusMensalidade @default(ativa)
+  inicio        DateTime
+  // Preenchido ao cancelar. É o que permite reconstruir o MRR de meses
+  // passados sem guardar "fotos" mensais.
+  fim           DateTime?
+  criadoEm      DateTime          @default(now())
+  atualizadoEm  DateTime          @updatedAt
+
+  clienteId String
+  cliente   Cliente  @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  // Opcional: liga o contrato a um item do catálogo (ex.: "Manutenção de site").
+  servicoId String?
+  servico   Servico? @relation(fields: [servicoId], references: [id], onDelete: SetNull)
+
+  pagamentos Pagamento[]
+
+  @@index([status])
+  @@index([clienteId])
+  @@map("mensalidades")
+}
+
+/// Um negócio em negociação no funil de vendas (estilo Pipedrive).
+/// Quando é GANHO, vira venda de verdade: projetos + mensalidades.
+model Oportunidade {
+  id                 String     @id @default(cuid())
+  titulo             String
+  etapa              EtapaFunil @default(lead)
+  // Valores ESTIMADOS do negócio, em centavos: a parte única (projeto) e a
+  // recorrente (por mês). Um site + manutenção tem os dois.
+  valor              Int        @default(0)
+  valorMensal        Int        @default(0)
+  origem             String? // Instagram, Indicação, Google...
+  previsaoFechamento DateTime?
+  observacoes        String?
+  motivoPerda        String?
+  // Quando entrou na etapa atual: é o que mostra "parado há 12 dias".
+  etapaDesde         DateTime   @default(now())
+  // Quando foi ganho ou perdido (vazio enquanto está aberto).
+  fechadaEm          DateTime?
+  criadoEm           DateTime   @default(now())
+  atualizadoEm       DateTime   @updatedAt
+
+  // Cascade: excluir um cliente (só é possível sem projetos/mensalidades)
+  // leva junto as oportunidades dele.
+  clienteId String
+  cliente   Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+
+  @@index([etapa])
+  @@index([clienteId])
+  @@map("oportunidades")
+}
+
+/// Linha do tempo: tudo o que aconteceu com o cliente (estilo HubSpot).
+model Atividade {
+  id        String        @id @default(cuid())
+  tipo      TipoAtividade @default(nota)
+  descricao String
+  // Quando aconteceu (pode ser registrado depois: "liguei ontem").
+  data      DateTime      @default(now())
+  criadoEm  DateTime      @default(now())
+
+  clienteId String
+  cliente   Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+
+  @@index([clienteId, data])
+  @@map("atividades")
+}
+
+/// Tarefa / follow-up com data: "ligar para a Nexa na sexta".
+model Tarefa {
+  id          String    @id @default(cuid())
+  titulo      String
+  // Data de calendário (meia-noite UTC), como as outras datas do sistema.
+  vencimento  DateTime
+  concluida   Boolean   @default(false)
+  concluidaEm DateTime?
+  criadoEm    DateTime  @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  // Opcional: pode haver tarefa sem cliente ("renovar o domínio da GCF").
+  clienteId String?
+  cliente   Cliente? @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+
+  @@index([concluida, vencimento])
+  @@index([clienteId])
+  @@map("tarefas")
+}
+
+/// Uma mensalidade paga num mês ("competência"). Sem registro = não pago.
+model Pagamento {
+  id            String   @id @default(cuid())
+  // Primeiro dia do mês a que o pagamento se refere (meia-noite UTC).
+  competencia   DateTime
+  valor         Int // centavos (o que entrou de fato)
+  pagoEm        DateTime
+  criadoEm      DateTime @default(now())
+
+  mensalidadeId String
+  mensalidade   Mensalidade @relation(fields: [mensalidadeId], references: [id], onDelete: Cascade)
+
+  // Um pagamento por mensalidade por mês.
+  @@unique([mensalidadeId, competencia])
+  @@map("pagamentos")
+}
