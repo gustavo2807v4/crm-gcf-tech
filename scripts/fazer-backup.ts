@@ -10,6 +10,7 @@ import "dotenv/config";
 import Database from "better-sqlite3";
 import { mkdirSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
+import { clienteTurso } from "./turso";
 
 /** Quantos backups manter; os mais antigos são apagados. */
 const MANTER = 30;
@@ -27,6 +28,52 @@ export async function fazerBackup(motivo = "manual") {
   } finally {
     banco.close();
   }
+
+  apagarAntigos(pasta);
+  return destino;
+}
+
+/**
+ * Backup do banco online (Turso): baixa tudo para um arquivo SQLite comum,
+ * que abre igual aos outros backups (e pode virar o prisma/dev.db se precisar).
+ */
+export async function fazerBackupDoTurso(motivo = "manual") {
+  const pasta = path.resolve(process.env.BACKUP_DIR || "backups");
+  mkdirSync(pasta, { recursive: true });
+  const destino = path.join(pasta, `gcf-${carimbo()}-${motivo}-online.db`);
+
+  const turso = clienteTurso();
+  const copia = new Database(destino);
+  try {
+    const esquema = await turso.execute(
+      "select type, name, sql from sqlite_master where sql is not null and name not like 'sqlite_%' order by type = 'table' desc",
+    );
+    const tabelas = esquema.rows.filter((l) => l.type === "table").map((l) => String(l.name));
+    const dados = new Map<string, Record<string, unknown>[]>();
+    for (const t of tabelas) {
+      const r = await turso.execute(`select * from "${t}"`);
+      dados.set(t, r.rows.map((l) => Object.fromEntries(r.columns.map((c) => [c, l[c]]))));
+    }
+
+    copia.transaction(() => {
+      for (const l of esquema.rows) copia.exec(String(l.sql));
+      for (const [t, linhas] of dados) {
+        for (const linha of linhas) {
+          const cols = Object.keys(linha);
+          copia
+            .prepare(`insert into "${t}" (${cols.map((c) => `"${c}"`).join(", ")}) values (${cols.map(() => "?").join(", ")})`)
+            .run(...cols.map((c) => (typeof linha[c] === "bigint" ? Number(linha[c]) : linha[c])));
+        }
+      }
+    })();
+  } catch (erro) {
+    copia.close();
+    rmSync(destino, { force: true }); // não deixa backup pela metade
+    throw erro;
+  } finally {
+    turso.close();
+  }
+  copia.close();
 
   apagarAntigos(pasta);
   return destino;

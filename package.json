@@ -11,10 +11,14 @@
     "criar-acesso": "tsx scripts/criar-acesso.ts",
     "demo": "tsx scripts/demo.ts",
     "atualizar": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/atualizar.ps1",
-    "inicio-automatico": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/instalar-inicio-automatico.ps1"
+    "inicio-automatico": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/instalar-inicio-automatico.ps1",
+    "turso": "tsx scripts/turso.ts",
+    "vercel-env": "tsx scripts/vercel-env.ts"
   },
   "dependencies": {
+    "@libsql/client": "^0.18.0",
     "@prisma/adapter-better-sqlite3": "^7.10.1",
+    "@prisma/adapter-libsql": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "better-sqlite3": "^12.11.1",
     "class-variance-authority": "^0.7.1",

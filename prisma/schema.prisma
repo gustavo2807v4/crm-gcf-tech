@@ -230,3 +230,14 @@ model Pagamento {
   @@unique([mensalidadeId, competencia])
   @@map("pagamentos")
 }
+
+/// Tentativas de login que falharam: segura quem tenta adivinhar a senha.
+/// `chave` é o IP de quem tentou. Registros velhos são apagados no próprio login.
+model TentativaLogin {
+  id       Int      @id @default(autoincrement())
+  chave    String
+  criadaEm DateTime @default(now())
+
+  @@index([chave, criadaEm])
+  @@map("tentativas_login")
+}

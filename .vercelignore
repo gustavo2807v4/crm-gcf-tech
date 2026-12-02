@@ -1,0 +1,10 @@
+# Nunca enviar para a Vercel: segredos, bancos com dados reais, backups e logs.
+.env*
+!.env.example
+prisma/*.db
+prisma/*.db-journal
+backups
+logs
+.next
+.next-demo
+node_modules
