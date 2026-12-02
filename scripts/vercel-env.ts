@@ -37,7 +37,8 @@ let erros = 0;
 for (const [nome, valor] of Object.entries(variaveis)) {
   if (!valor) continue;
   // O valor entra pela entrada padrão (stdin): não aparece na lista de processos nem no histórico.
-  const r = spawnSync("npx", ["vercel", "env", "add", nome, "production", "--force", "--sensitive"], {
+  // `nome` vem da lista fixa acima, então montar o comando em texto é seguro.
+  const r = spawnSync(`npx vercel env add ${nome} production --force --sensitive`, {
     input: valor,
     encoding: "utf8",
     shell: true,

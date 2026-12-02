@@ -66,9 +66,21 @@ Desenvolvido por **Gustavo Farias** ([LinkedIn](https://www.linkedin.com/in/gust
 
 # Documentação técnica
 
+## Online (Vercel + Turso)
+
+O CRM real roda em **Vercel** (o site) + **Turso** (SQLite na nuvem), para usar pelo celular.
+
+- O código escolhe o banco pelo endereço: `libsql://...` → Turso; `file:...` → arquivo local (dev e demo).
+- **Atualizar o site:** `git push` na `main` (a Vercel publica sozinha).
+- **Migração nova:** crie no PC (`npx prisma migrate dev`), depois `npm run turso -- migrar` **antes** do push.
+- **Configurações:** `npm run vercel-env` copia do `.env` para a Vercel (como Sensitive). Depois, um novo deploy.
+- **Backup:** com `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN` no `.env`, `npm run backup` (e a tarefa diária) baixa o banco online para um arquivo SQLite comum.
+- **Login:** 5 senhas erradas do mesmo IP (ou 30 no total) bloqueiam por 15 minutos.
+- `npm run turso -- status` mostra quantos registros há em cada tabela online.
+
 ## Uso no dia a dia (Windows)
 
-Para usar de verdade, o CRM roda em **modo de produção** (compilado, leve na memória) e sobe sozinho:
+Alternativa sem internet (hoje desativada, porque o CRM está online): o CRM roda em **modo de produção** (compilado, leve na memória) e sobe sozinho:
 
 ```powershell
 npm run build              # uma vez, para compilar
