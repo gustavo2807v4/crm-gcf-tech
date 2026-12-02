@@ -49,3 +49,6 @@ next-env.d.ts
 
 # backups do banco (npm run backup)
 /backups
+
+# logs do CRM rodando sozinho (scripts/iniciar-crm.ps1)
+/logs

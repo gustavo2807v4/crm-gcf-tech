@@ -9,7 +9,9 @@
     "lint": "eslint",
     "backup": "tsx scripts/backup.ts",
     "criar-acesso": "tsx scripts/criar-acesso.ts",
-    "demo": "tsx scripts/demo.ts"
+    "demo": "tsx scripts/demo.ts",
+    "atualizar": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/atualizar.ps1",
+    "inicio-automatico": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/instalar-inicio-automatico.ps1"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "^7.10.1",

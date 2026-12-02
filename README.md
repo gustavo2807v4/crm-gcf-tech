@@ -66,7 +66,23 @@ Desenvolvido por **Gustavo Farias** ([LinkedIn](https://www.linkedin.com/in/gust
 
 # Documentação técnica
 
-## Rodando
+## Uso no dia a dia (Windows)
+
+Para usar de verdade, o CRM roda em **modo de produção** (compilado, leve na memória) e sobe sozinho:
+
+```powershell
+npm run build              # uma vez, para compilar
+npm run inicio-automatico  # cria as tarefas do Windows e o atalho na área de trabalho
+```
+
+- **Tarefa "CRM GCF Tech":** ao entrar no Windows, sobe o painel em `http://localhost:3000`, sem janela. Escuta só em `127.0.0.1`: nenhuma outra máquina da rede (nem VPN) alcança o painel.
+- **Tarefa "CRM GCF Tech - backup":** backup diário às 12:30 em `BACKUP_DIR` (ex.: uma pasta do OneDrive). Se o PC estava desligado no horário, roda assim que ligar.
+- **Atalho "CRM GCF Tech"** na área de trabalho.
+- **Depois de mudar o código:** `npm run atualizar` faz backup, aplica migrações, recompila e reinicia.
+- **Logs:** `logs/crm.log` e `logs/backup.log`.
+- **Desinstalar:** `npm run inicio-automatico -- -Remover`.
+
+## Rodando (desenvolvimento)
 
 ```bash
 npm install
