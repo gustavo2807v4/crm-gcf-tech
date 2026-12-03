@@ -28,6 +28,12 @@ enum TipoServico {
   mensal
 }
 
+/// Anotação rápida: algo para fazer (lembrete) ou uma ideia para depois.
+enum TipoAnotacao {
+  lembrete
+  ideia
+}
+
 enum StatusProjeto {
   em_andamento
   entregue
@@ -115,6 +121,8 @@ model Projeto {
   cliente   Cliente @relation(fields: [clienteId], references: [id], onDelete: Restrict)
   servicoId String
   servico   Servico @relation(fields: [servicoId], references: [id], onDelete: Restrict)
+
+  anotacoes Anotacao[]
 
   @@index([status])
   @@index([clienteId])
@@ -240,4 +248,24 @@ model TentativaLogin {
 
   @@index([chave, criadaEm])
   @@map("tentativas_login")
+}
+
+/// Bloco de notas: anotar no celular e ver no PC depois.
+model Anotacao {
+  id           String       @id @default(cuid())
+  texto        String
+  tipo         TipoAnotacao @default(lembrete)
+  /// Lembrete: feito. Ideia: arquivada (virou projeto ou foi descartada).
+  concluida    Boolean      @default(false)
+  concluidaEm  DateTime?
+  criadoEm     DateTime     @default(now())
+  atualizadoEm DateTime     @updatedAt
+
+  // Opcional: "arrumar o rodapé" no projeto X. Se o projeto for excluído, a nota fica.
+  projetoId String?
+  projeto   Projeto? @relation(fields: [projetoId], references: [id], onDelete: SetNull)
+
+  @@index([concluida, criadoEm])
+  @@index([projetoId])
+  @@map("anotacoes")
 }

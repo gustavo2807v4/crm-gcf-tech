@@ -35,6 +35,7 @@ const NOME_FERRAMENTA: Record<string, string> = {
   resumo_funil: "resumo do funil",
   listar_atividades: "linha do tempo",
   listar_tarefas: "tarefas",
+  listar_anotacoes: "anotações",
   resumo_cobrancas: "cobranças",
   saude_recorrente: "churn e LTV",
   proximos_vencimentos: "vencimentos",

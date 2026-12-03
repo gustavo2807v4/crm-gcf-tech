@@ -61,6 +61,15 @@ export const filtroTarefasSchema = z.object({
     .describe("pendentes (padrão), concluidas (últimos 7 dias) ou todas"),
 });
 
+export const filtroAnotacoesSchema = z.object({
+  tipo: opcional(z.enum(["lembrete", "ideia"])).describe("lembrete (algo para fazer) ou ideia; vazio = os dois"),
+  situacao: z
+    .enum(["pendentes", "concluidas", "todas"])
+    .default("pendentes")
+    .describe("pendentes (padrão), concluidas (feitas/arquivadas nos últimos 30 dias) ou todas"),
+  busca: opcional(z.string()).describe("Procura no texto da anotação"),
+});
+
 export const consultaMRRSchema = z.object({
   data: opcional(
     z.string().regex(/^\d{4}-\d{2}-\d{2}$/).transform(paraData),

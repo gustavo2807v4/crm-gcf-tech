@@ -207,6 +207,13 @@ export const concluirTarefaSchema = z.object({
   concluida: z.union([z.boolean(), z.stringbool()]),
 });
 
+export const anotacaoSchema = z.object({
+  texto: z.string().trim().min(1, "Escreva alguma coisa").max(5000, "Máximo de 5000 caracteres"),
+  tipo: z.enum(["lembrete", "ideia"]),
+  projetoId: z.preprocess(vazioParaNull, z.string().nullable()),
+});
+export type AnotacaoInput = z.infer<typeof anotacaoSchema>;
+
 /**
  * Converte erros do Zod em { campo: "mensagem" } para mostrar embaixo
  * de cada input do formulário.

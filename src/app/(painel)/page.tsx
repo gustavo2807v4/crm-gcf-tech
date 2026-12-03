@@ -8,6 +8,7 @@ import {
   RepeatIcon,
   TrendingUpIcon,
   UsersIcon,
+  PinIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { BarrasPorServico } from "@/components/dashboard/barras-por-servico";
@@ -22,18 +23,19 @@ import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormVenda } from "@/components/vendas/form-venda";
 import { nomeDoUsuario } from "@/lib/auth/sessao";
-import { listarOpcoesDeClientes, listarOpcoesDeServicos, resumoGeral, tarefasDeHoje } from "@/lib/data";
+import { listarAnotacoes, listarOpcoesDeClientes, listarOpcoesDeServicos, resumoGeral, tarefasDeHoje } from "@/lib/data";
 import { diferencaEmDias, formatarData, formatarMesCurto, hoje, paraISO } from "@/lib/datas";
 import { formatarMoeda } from "@/lib/dinheiro";
 import { cn } from "@/lib/utils";
 
 export default async function VisaoGeralPage() {
   // Uma chamada traz os números: é a mesma função que o assistente vai usar.
-  const [resumo, tarefasHoje, clientes, servicos] = await Promise.all([
+  const [resumo, tarefasHoje, clientes, servicos, lembretes] = await Promise.all([
     resumoGeral(),
     tarefasDeHoje(),
     listarOpcoesDeClientes(),
     listarOpcoesDeServicos(),
+    listarAnotacoes({ tipo: "lembrete" }),
   ]);
   const atrasadas = tarefasHoje.filter((t) => t.diasParaVencer < 0).length;
   const { faturamento } = resumo;
@@ -58,6 +60,8 @@ export default async function VisaoGeralPage() {
           />
         }
       />
+
+      {lembretes.length > 0 && <FaixaLembretes lembretes={lembretes} />}
 
       <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <CardMetrica
@@ -338,6 +342,34 @@ function saudacao() {
   if (hora < 12) return "Bom dia";
   if (hora < 18) return "Boa tarde";
   return "Boa noite";
+}
+
+/** Lembretes anotados (ex.: pelo celular), no topo para não esquecer. */
+function FaixaLembretes({ lembretes }: { lembretes: { id: string; texto: string; projeto: { titulo: string } | null }[] }) {
+  const MOSTRAR = 3;
+  return (
+    <Link
+      href="/anotacoes"
+      className="mb-4 flex items-start gap-3 rounded-xl border border-marca/30 bg-marca/5 px-4 py-3 transition-colors hover:bg-marca/10"
+    >
+      <PinIcon className="mt-0.5 size-4 shrink-0 text-marca-suave" />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold">
+          {lembretes.length === 1 ? "1 lembrete anotado" : `${lembretes.length} lembretes anotados`}
+        </p>
+        <ul className="mt-1 space-y-0.5 text-sm text-muted-foreground">
+          {lembretes.slice(0, MOSTRAR).map((l) => (
+            <li key={l.id} className="truncate">
+              • {l.texto.split("\n")[0]}
+              {l.projeto && <span className="text-foreground/60"> · {l.projeto.titulo}</span>}
+            </li>
+          ))}
+          {lembretes.length > MOSTRAR && <li>e mais {lembretes.length - MOSTRAR}…</li>}
+        </ul>
+      </div>
+      <span className="shrink-0 text-xs font-medium text-marca-suave">Ver anotações</span>
+    </Link>
+  );
 }
 
 function LinkVerTodos({ href, children }: { href: string; children: string }) {

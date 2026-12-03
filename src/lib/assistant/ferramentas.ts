@@ -5,6 +5,7 @@ import {
   calcularMRR,
   faturamentoDoMes,
   historicoMRR,
+  listarAnotacoes,
   listarAtividades,
   listarClientes,
   listarMensalidades,
@@ -25,6 +26,7 @@ import {
   consultaHistoricoSchema,
   consultaMRRSchema,
   consultaVencimentosSchema,
+  filtroAnotacoesSchema,
   filtroAtividadesSchema,
   filtroClientesSchema,
   filtroMensalidadesSchema,
@@ -141,6 +143,12 @@ export const FERRAMENTAS: Ferramenta[] = [
     descricao: `Tarefas e follow-ups com data. diasParaVencer negativo = atrasada há N dias; 0 = hoje. Use para "o que tenho para fazer hoje?" ou "o que está atrasado?". ${NOTA_VALORES}`,
     parametros: filtroTarefasSchema,
     executar: (args) => listarTarefas(args),
+  }),
+  ferramenta({
+    nome: "listar_anotacoes",
+    descricao: `Bloco de notas do dono: lembretes ("preciso arrumar tal coisa no projeto X") e ideias de projeto, das mais novas para as mais antigas, com o projeto ligado (se houver). Use para "o que eu anotei?", "quais lembretes tenho?" ou "que ideias guardei?".`,
+    parametros: filtroAnotacoesSchema,
+    executar: (args) => listarAnotacoes(args),
   }),
   ferramenta({
     nome: "resumo_cobrancas",

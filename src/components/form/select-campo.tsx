@@ -24,6 +24,7 @@ export function SelectCampo({
   valorInicial,
   placeholder = "Selecione…",
   opcional,
+  rotuloNenhum = "Nenhum",
   invalido,
   aoMudar,
 }: {
@@ -32,6 +33,8 @@ export function SelectCampo({
   valorInicial?: string | null;
   placeholder?: string;
   opcional?: boolean;
+  /** Texto da opção vazia (padrão "Nenhum"). */
+  rotuloNenhum?: string;
   invalido?: boolean;
   aoMudar?: (valor: string) => void;
 }) {
@@ -51,7 +54,7 @@ export function SelectCampo({
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>
-          {opcional && <SelectItem value={NENHUM}>Nenhum</SelectItem>}
+          {opcional && <SelectItem value={NENHUM}>{rotuloNenhum}</SelectItem>}
           {opcoes.map((o) => (
             <SelectItem key={o.valor} value={o.valor}>
               {o.rotulo}

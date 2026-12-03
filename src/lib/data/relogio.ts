@@ -11,3 +11,9 @@ export async function hojeDaRequisicao() {
   await io();
   return hoje();
 }
+
+/** "Agora" (data e hora), lido só na hora da requisição, pelo mesmo motivo. */
+export async function agoraDaRequisicao() {
+  await io();
+  return new Date();
+}

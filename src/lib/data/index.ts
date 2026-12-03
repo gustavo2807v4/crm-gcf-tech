@@ -18,4 +18,5 @@ export * from "./vendas";
 export * from "./oportunidades";
 export * from "./atividades";
 export * from "./tarefas";
+export * from "./anotacoes";
 export * from "./erros";
